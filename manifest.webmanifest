@@ -1,0 +1,11 @@
+{
+  "name": "ECHOES OF TOMORROW",
+  "short_name": "ECHOES",
+  "description": "The Future Is Not Fixed. Explore the abandoned futuristic city of NOVA-7 using Echo Vision to uncover why every human vanished in 2089.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#070b14",
+  "background_color": "#070b14"
+}
