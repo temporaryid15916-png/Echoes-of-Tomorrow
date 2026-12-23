@@ -1,0 +1,1411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>ECHOES OF TOMORROW</title>
+    <meta name="description" content="The Future Is Not Fixed. Explore the abandoned futuristic city of NOVA-7 using Echo Vision to uncover why every human vanished in 2089." />
+    <meta property="og:title" content="ECHOES OF TOMORROW" />
+    <meta property="og:description" content="A playable 3D sci-fi mystery adventure set in the abandoned futuristic city of NOVA-7 with Echo Vision timeline simulation and cooperative multiplayer." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#070b14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Oxanium:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #070b14;
+        --surface: rgba(8, 13, 24, 0.88);
+        --surface-solid: #0c1322;
+        --surface-raised: rgba(16, 25, 42, 0.92);
+        --border: rgba(148, 163, 184, 0.22);
+        --border-strong: rgba(56, 189, 248, 0.55);
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --cyan: #22d3ee;
+        --cyan-dim: rgba(34, 211, 238, 0.16);
+        --amber: #f59e0b;
+        --amber-dim: rgba(245, 158, 11, 0.16);
+        --emerald: #10b981;
+        --rose: #f43f5e;
+        --font-display: 'Oxanium', 'Segoe UI', system-ui, sans-serif;
+        --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-body);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 1;
+        background: radial-gradient(circle at 50% 35%, #111d36 0%, #070b14 75%);
+      }
+
+      #canvas-container canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      /* Echo Vision atmospheric screen overlay (compositor-only, zero blur) */
+      #echo-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.45s var(--ease);
+        background:
+          radial-gradient(ellipse at center, rgba(34, 211, 238, 0) 42%, rgba(6, 78, 125, 0.42) 85%, rgba(8, 47, 73, 0.72) 100%);
+      }
+
+      #echo-overlay.active {
+        opacity: 1;
+      }
+
+      #echo-overlay::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(34, 211, 238, 0.04) 0px,
+          rgba(34, 211, 238, 0.04) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      }
+
+      #echo-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(circle at center, rgba(165, 243, 252, 0.55), rgba(14, 116, 144, 0.15) 60%, transparent 80%);
+        transition: opacity 0.35s ease-out;
+      }
+
+      #echo-flash.pulse {
+        opacity: 1;
+      }
+
+      /* Focus states */
+      button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+
+      /* Generic button system */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 22px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: rgba(15, 23, 42, 0.86);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: transform 0.14s var(--ease), background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: rgba(30, 41, 59, 0.96);
+        border-color: rgba(148, 163, 184, 0.55);
+        transform: translateY(-1px);
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(0);
+      }
+
+      .btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: #0ea5b7;
+        border-color: #22d3ee;
+        color: #04101a;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #22d3ee;
+        border-color: #67e8f9;
+        color: #031018;
+      }
+
+      .btn-danger {
+        border-color: rgba(244, 63, 94, 0.45);
+        color: #fecdd3;
+        background: rgba(136, 19, 55, 0.35);
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: rgba(190, 18, 60, 0.55);
+        border-color: var(--rose);
+      }
+
+      .btn-sm {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+
+      .btn-icon {
+        width: 40px;
+        height: 40px;
+        min-height: 40px;
+        padding: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+
+      /* Screen layers */
+      .overlay-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        transition: opacity 0.25s var(--ease);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Loading Screen */
+      #loading-screen {
+        z-index: 60;
+        background: radial-gradient(circle at 50% 40%, #0f1b30 0%, #060a12 80%);
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .loading-title {
+        font-family: var(--font-display);
+        font-size: clamp(28px, 5vw, 52px);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-align: center;
+        color: #f8fafc;
+      }
+
+      .loading-tagline {
+        font-size: 14px;
+        letter-spacing: 0.16em;
+        color: var(--cyan);
+        text-transform: uppercase;
+      }
+
+      .loading-bar-wrap {
+        width: min(360px, 82vw);
+        height: 4px;
+        background: rgba(148, 163, 184, 0.2);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .loading-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--cyan);
+        transition: width 0.25s ease;
+      }
+
+      .loading-status {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Main Menu over live 3D city */
+      #main-menu {
+        z-index: 25;
+        justify-content: flex-start;
+        align-items: stretch;
+        padding: clamp(24px, 5vw, 64px);
+        background: linear-gradient(90deg, rgba(5, 9, 18, 0.90) 0%, rgba(5, 9, 18, 0.62) 42%, rgba(5, 9, 18, 0.08) 100%);
+      }
+
+      .menu-column {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 440px;
+        width: 100%;
+        gap: 28px;
+      }
+
+      .brand-kicker {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+        letter-spacing: 0.08em;
+      }
+
+      .brand-title {
+        font-family: var(--font-display);
+        font-size: clamp(34px, 5.2vw, 60px);
+        font-weight: 700;
+        line-height: 1.02;
+        letter-spacing: 0.04em;
+        color: #f8fafc;
+        text-wrap: balance;
+      }
+
+      .brand-tagline {
+        font-size: 15px;
+        color: var(--cyan);
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        margin-top: 8px;
+      }
+
+      .menu-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(300px, 100%);
+      }
+
+      .menu-nav .btn {
+        justify-content: space-between;
+        padding: 12px 18px;
+      }
+
+      .menu-nav .btn span.meta {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 400;
+        opacity: 0.72;
+      }
+
+      .menu-footer-note {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      /* Dialog panels (Settings, Multiplayer, Pause, Credits, Confirm) */
+      .modal-backdrop {
+        background: rgba(3, 6, 14, 0.72);
+      }
+
+      .panel {
+        width: min(540px, 94vw);
+        max-height: 88vh;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        color: var(--text);
+      }
+
+      .panel-wide {
+        width: min(640px, 94vw);
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .panel-title {
+        font-family: var(--font-display);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .panel-subtitle {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .field-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 14px;
+      }
+
+      .field-label {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .field-value {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        background: rgba(15, 23, 42, 0.8);
+        padding: 4px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+
+      .segmented button {
+        min-height: 36px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-body);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+
+      .segmented button.active {
+        background: #0ea5b7;
+        color: #04101a;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        height: 6px;
+        accent-color: var(--cyan);
+        cursor: pointer;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.85);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--border);
+      }
+
+      .controls-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 8px 16px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .controls-grid div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      }
+
+      .kbd {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text);
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 2px 6px;
+      }
+
+      /* Multiplayer */
+      .room-code-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        background: rgba(2, 6, 23, 0.8);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+      }
+
+      .room-code-text {
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        color: var(--cyan);
+      }
+
+      .player-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .player-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 13px;
+      }
+
+      .player-swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        margin-right: 10px;
+      }
+
+      .mp-notice {
+        padding: 10px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        line-height: 1.45;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+      }
+
+      .mp-notice.error {
+        border-color: rgba(244, 63, 94, 0.5);
+        color: #fecdd3;
+        background: rgba(136, 19, 55, 0.25);
+      }
+
+      .mp-notice.success {
+        border-color: rgba(16, 185, 129, 0.45);
+        color: #a7f3d0;
+        background: rgba(6, 78, 59, 0.25);
+      }
+
+      /* In-Game HUD (zero center occlusion) */
+      #hud {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .hud-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .hud-card {
+        pointer-events: auto;
+        background: rgba(7, 11, 20, 0.82);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 16px;
+      }
+
+      .hud-mission {
+        max-width: min(340px, 60vw);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .hud-chapter {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        letter-spacing: 0.06em;
+      }
+
+      .hud-mission-title {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.2;
+      }
+
+      .hud-objective {
+        font-size: 13px;
+        color: #cbd5e1;
+        line-height: 1.35;
+      }
+
+      .hud-distance {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--cyan);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-timeline {
+        text-align: center;
+        min-width: 190px;
+      }
+
+      .timeline-label {
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--text);
+      }
+
+      .timeline-label.future {
+        color: var(--cyan);
+      }
+
+      .timeline-meta {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        pointer-events: auto;
+      }
+
+      .hud-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .echo-meter {
+        width: 168px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .echo-meter-head {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .echo-meter-track {
+        width: 100%;
+        height: 6px;
+        background: rgba(148, 163, 184, 0.22);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .echo-meter-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--cyan);
+        transition: width 0.1s linear, background 0.2s ease;
+      }
+
+      .hud-bottom {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #interact-prompt {
+        background: rgba(7, 11, 20, 0.9);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 10px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        color: var(--text);
+        pointer-events: auto;
+        cursor: pointer;
+      }
+
+      #interact-prompt .key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        border-radius: 5px;
+        background: var(--cyan);
+        color: #031018;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      #toast-bar {
+        position: fixed;
+        top: 96px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 22;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .toast-msg {
+        background: rgba(7, 11, 20, 0.92);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 16px;
+        font-size: 13px;
+        color: var(--text);
+        text-align: center;
+        max-width: min(500px, 90vw);
+      }
+
+      .toast-msg.cyan {
+        border-color: var(--border-strong);
+        color: #cffafe;
+      }
+
+      .toast-msg.amber {
+        border-color: rgba(245, 158, 11, 0.55);
+        color: #fef3c7;
+      }
+
+      /* Collapsible bottom control strip */
+      .dock-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: auto;
+      }
+
+      .dock-toggle {
+        background: rgba(7, 11, 20, 0.8);
+        border: 1px solid var(--border);
+        border-bottom: none;
+        border-radius: 6px 6px 0 0;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 3px 12px;
+        cursor: pointer;
+      }
+
+      .dock-bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        justify-content: center;
+        background: rgba(7, 11, 20, 0.84);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 7px 14px;
+        font-size: 12px;
+        color: var(--text-muted);
+        transition: transform 0.22s var(--ease), opacity 0.22s ease;
+      }
+
+      .dock-wrap.collapsed .dock-bar {
+        display: none;
+      }
+
+      .dock-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      /* Subtitle / Narrative Dialogue Box */
+      #story-modal {
+        z-index: 35;
+      }
+
+      .story-speaker {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--cyan);
+        letter-spacing: 0.08em;
+      }
+
+      .story-body {
+        font-size: 15px;
+        line-height: 1.65;
+        color: #e2e8f0;
+      }
+
+      /* Puzzle Overlay (Electrical Relay / Chrono Alignment) */
+      .relay-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .relay-card {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        color: var(--text);
+        transition: border-color 0.16s ease, background 0.16s ease;
+      }
+
+      .relay-card:hover {
+        border-color: rgba(148, 163, 184, 0.6);
+      }
+
+      .relay-card.active {
+        border-color: var(--cyan);
+        background: rgba(8, 51, 68, 0.6);
+      }
+
+      .relay-card.error {
+        border-color: var(--rose);
+      }
+
+      .relay-code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .relay-state {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      /* Mobile Controls */
+      #mobile-controls {
+        position: fixed;
+        inset: 0;
+        z-index: 18;
+        pointer-events: none;
+        display: none;
+      }
+
+      #mobile-controls.visible {
+        display: block;
+      }
+
+      #joy-zone {
+        position: absolute;
+        left: 20px;
+        bottom: 24px;
+        width: 132px;
+        height: 132px;
+        border-radius: 50%;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(7, 11, 20, 0.45);
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      #joy-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 54px;
+        height: 54px;
+        margin-left: -27px;
+        margin-top: -27px;
+        border-radius: 50%;
+        background: rgba(34, 211, 238, 0.65);
+        border: 2px solid #cffafe;
+      }
+
+      .mobile-actions {
+        position: absolute;
+        right: 20px;
+        bottom: 24px;
+        display: grid;
+        grid-template-columns: repeat(2, 62px);
+        gap: 10px;
+        pointer-events: auto;
+      }
+
+      .m-btn {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(7, 11, 20, 0.78);
+        color: var(--text);
+        font-family: var(--font-display);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        touch-action: none;
+      }
+
+      .m-btn.accent {
+        border-color: var(--cyan);
+        background: rgba(8, 51, 68, 0.85);
+        color: #cffafe;
+      }
+
+      .m-btn.pressed {
+        background: var(--cyan);
+        color: #031018;
+      }
+
+      /* Chapter ending screen */
+      #ending-screen {
+        z-index: 40;
+        background: rgba(4, 8, 16, 0.84);
+      }
+
+      .ending-kicker {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--amber);
+        letter-spacing: 0.12em;
+      }
+
+      .ending-title {
+        font-family: var(--font-display);
+        font-size: clamp(28px, 4.5vw, 44px);
+        font-weight: 700;
+        line-height: 1.1;
+      }
+
+      .ending-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .ending-stat {
+        padding: 12px;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        text-align: center;
+      }
+
+      .ending-stat .val {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--cyan);
+      }
+
+      .ending-stat .lbl {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      /* Error screen */
+      #error-banner {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(7, 11, 20, 0.96);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      @media (max-width: 768px) {
+        .hud-timeline {
+          display: none;
+        }
+        .dock-wrap {
+          display: none;
+        }
+        .hud-mission {
+          max-width: 58vw;
+          padding: 9px 12px;
+        }
+        .hud-mission-title {
+          font-size: 14px;
+        }
+        .hud-objective {
+          font-size: 12px;
+        }
+        .echo-meter {
+          width: 128px;
+        }
+        .relay-grid {
+          grid-template-columns: 1fr;
+        }
+        #main-menu {
+          background: linear-gradient(180deg, rgba(5, 9, 18, 0.72) 0%, rgba(5, 9, 18, 0.90) 100%);
+          align-items: flex-end;
+        }
+        .menu-nav {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-container" aria-label="ECHOES OF TOMORROW 3D Game Viewport"></div>
+    <div id="echo-overlay"></div>
+    <div id="echo-flash"></div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="overlay-screen">
+      <div class="loading-title">ECHOES OF TOMORROW</div>
+      <div class="loading-tagline">The Future Is Not Fixed</div>
+      <div class="loading-bar-wrap">
+        <div id="loading-bar" class="loading-bar-fill"></div>
+      </div>
+      <div id="loading-status" class="loading-status">Initializing NOVA-7 District...</div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="main-menu" class="overlay-screen hidden" role="dialog" aria-label="Main Menu">
+      <div class="menu-column">
+        <div>
+          <div class="brand-kicker">NOVA-7 · Year 2089 · Chapter 01</div>
+          <h1 class="brand-title">ECHOES OF TOMORROW</h1>
+          <div class="brand-tagline">The Future Is Not Fixed.</div>
+        </div>
+
+        <nav class="menu-nav" aria-label="Game Menu">
+          <button id="btn-new-game" class="btn btn-primary">
+            <span>New Game</span>
+            <span class="meta">Chapter 01</span>
+          </button>
+          <button id="btn-continue" class="btn" disabled>
+            <span>Continue</span>
+            <span id="continue-meta" class="meta">No Save</span>
+          </button>
+          <button id="btn-multiplayer" class="btn">
+            <span>Multiplayer</span>
+            <span id="mp-menu-meta" class="meta">Co-op 1–4</span>
+          </button>
+          <button id="btn-settings" class="btn">
+            <span>Settings</span>
+            <span class="meta">Graphics & Audio</span>
+          </button>
+          <button id="btn-credits" class="btn">
+            <span>Credits</span>
+            <span class="meta">About</span>
+          </button>
+        </nav>
+
+        <div class="menu-footer-note">
+          Explore abandoned NOVA-7. Press F to project 10 minutes into the future—change the present to rewrite what happens next.
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-card hud-mission">
+          <div id="hud-chapter" class="hud-chapter">Chapter 01 · The Silent City</div>
+          <div id="hud-mission-title" class="hud-mission-title">Mission 1: Awakening</div>
+          <div id="hud-objective" class="hud-objective">Investigate the glowing phone on your desk.</div>
+          <div id="hud-distance" class="hud-distance">Target · 0 m</div>
+        </div>
+
+        <div class="hud-card hud-timeline">
+          <div id="hud-timeline-label" class="timeline-label">PRESENT · 2089</div>
+          <div id="hud-timeline-meta" class="timeline-meta">00:00 · Power Offline</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-card echo-meter">
+            <div class="echo-meter-head">
+              <span>Echo Energy</span>
+              <span id="hud-echo-pct">100%</span>
+            </div>
+            <div class="echo-meter-track">
+              <div id="hud-echo-fill" class="echo-meter-fill"></div>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-hud-echo" class="btn btn-sm" title="Toggle Echo Vision (F)">Echo (F)</button>
+            <button id="btn-hud-mp" class="btn btn-sm hidden" title="Multiplayer Room">Room</button>
+            <button id="btn-hud-pause" class="btn btn-icon" title="Pause (Esc)" aria-label="Pause">| |</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <button id="interact-prompt" class="hidden" type="button">
+          <span class="key">E</span>
+          <span id="interact-text">Interact</span>
+        </button>
+
+        <div id="control-dock" class="dock-wrap">
+          <button id="btn-dock-toggle" class="dock-toggle" type="button">Hide Controls (H)</button>
+          <div class="dock-bar">
+            <span class="dock-item"><span class="kbd">WASD</span> Move</span>
+            <span class="dock-item"><span class="kbd">Shift</span> Run</span>
+            <span class="dock-item"><span class="kbd">Space</span> Jump</span>
+            <span class="dock-item"><span class="kbd">Mouse</span> Look</span>
+            <span class="dock-item"><span class="kbd">E</span> Interact</span>
+            <span class="dock-item"><span class="kbd">F</span> Echo Vision</span>
+            <span class="dock-item"><span class="kbd">Esc</span> Pause</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls" aria-label="Mobile Controls">
+      <div id="joy-zone"><div id="joy-knob"></div></div>
+      <div class="mobile-actions">
+        <button id="m-echo" class="m-btn accent" type="button">ECHO</button>
+        <button id="m-interact" class="m-btn accent" type="button">USE</button>
+        <button id="m-sprint" class="m-btn" type="button">RUN</button>
+        <button id="m-jump" class="m-btn" type="button">JUMP</button>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-bar"></div>
+
+    <!-- Narrative / Clue / Memory Modal -->
+    <div id="story-modal" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div id="story-speaker" class="story-speaker">ENCRYPTED MESSAGE</div>
+            <h2 id="story-title" class="panel-title">Mysterious Phone</h2>
+          </div>
+        </div>
+        <div id="story-body" class="story-body"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button id="btn-story-close" class="btn btn-primary">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Puzzle Modal (Power Station & Chrono Alignment) -->
+    <div id="puzzle-modal" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="panel panel-wide">
+        <div class="panel-header">
+          <div>
+            <div id="puzzle-kicker" class="story-speaker">SECTOR-4 POWER STATION</div>
+            <h2 id="puzzle-title" class="panel-title">Power Distribution Panel</h2>
+          </div>
+          <button id="btn-puzzle-close" class="btn btn-sm">Close</button>
+        </div>
+        <p id="puzzle-desc" class="panel-subtitle"></p>
+        <div id="puzzle-content"></div>
+        <div id="puzzle-feedback" class="mp-notice hidden"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span id="puzzle-hint" class="panel-subtitle">Tip: Activate Echo Vision outside to preview the future state.</span>
+          <button id="btn-puzzle-apply" class="btn btn-primary">Apply Sequence</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pause Menu">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Paused</h2>
+          <span id="pause-mission-meta" class="field-value">Mission 1 / 7</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-restart-checkpoint" class="btn">Restart Checkpoint</button>
+          <button id="btn-pause-mp" class="btn">Multiplayer Room</button>
+          <button id="btn-pause-settings" class="btn">Settings</button>
+          <button id="btn-main-menu" class="btn btn-danger">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multiplayer Menu -->
+    <div id="mp-menu" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Multiplayer Menu">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Co-op Multiplayer</h2>
+            <p class="panel-subtitle">Play Chapter 01 online with up to 4 players via WebRTC.</p>
+          </div>
+          <button id="btn-mp-close" class="btn btn-sm">Close</button>
+        </div>
+
+        <div id="mp-status-box" class="mp-notice">
+          Not connected. Create a private room or enter a friend's room code to join.
+        </div>
+
+        <div id="mp-lobby-controls" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="field-group">
+            <label for="mp-name-input" class="field-label">Your Display Name</label>
+            <input id="mp-name-input" class="text-input" type="text" maxlength="16" placeholder="TRAVELER" style="text-transform:none;letter-spacing:0.02em;" />
+          </div>
+          <button id="btn-mp-create" class="btn btn-primary">Create Private Room</button>
+          <div class="divider"></div>
+          <div class="field-group">
+            <label for="mp-code-input" class="field-label">Join with Room Code</label>
+            <div style="display:flex;gap:10px;">
+              <input id="mp-code-input" class="text-input" type="text" maxlength="12" placeholder="NOVA-XXXX" />
+              <button id="btn-mp-join" class="btn">Join</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mp-active-room" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="room-code-box">
+            <div>
+              <div class="hud-chapter">Room Code</div>
+              <div id="mp-room-code" class="room-code-text">NOVA-0000</div>
+            </div>
+            <button id="btn-mp-copy" class="btn btn-sm">Copy Code</button>
+          </div>
+          <div class="field-group">
+            <div class="field-row">
+              <span class="field-label">Connected Players</span>
+              <span id="mp-player-count" class="field-value">1 / 4</span>
+            </div>
+            <div id="mp-player-list" class="player-list"></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button id="btn-mp-play" class="btn btn-primary" style="flex:1;">Return to Game</button>
+            <button id="btn-mp-leave" class="btn btn-danger">Leave Room</button>
+          </div>
+        </div>
+
+        <div class="panel-subtitle">
+          Uses PeerJS public WebRTC signaling (no API key required). Strict corporate firewalls or offline networks may block direct peer connections; single-player always works offline.
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Menu -->
+    <div id="settings-menu" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="panel panel-wide">
+        <div class="panel-header">
+          <h2 class="panel-title">Settings</h2>
+          <button id="btn-settings-close" class="btn btn-sm">Done</button>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Graphics Quality</span>
+          <div class="segmented" role="group" aria-label="Graphics Quality">
+            <button type="button" data-quality="low">Low</button>
+            <button type="button" data-quality="medium" class="active">Medium</button>
+            <button type="button" data-quality="high">High</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label for="set-sfx" class="field-label">Sound Effects Volume</label>
+            <span id="val-sfx" class="field-value">75%</span>
+          </div>
+          <input id="set-sfx" type="range" min="0" max="100" value="75" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label for="set-music" class="field-label">Music & Ambience Volume</label>
+            <span id="val-music" class="field-value">60%</span>
+          </div>
+          <input id="set-music" type="range" min="0" max="100" value="60" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label for="set-mouse" class="field-label">Mouse Sensitivity</label>
+            <span id="val-mouse" class="field-value">1.0x</span>
+          </div>
+          <input id="set-mouse" type="range" min="30" max="250" value="100" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label for="set-cam" class="field-label">Camera / Touch Sensitivity</label>
+            <span id="val-cam" class="field-value">1.0x</span>
+          </div>
+          <input id="set-cam" type="range" min="30" max="250" value="100" />
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="btn-mute" class="btn btn-sm" type="button">Audio: On</button>
+          <button id="btn-fullscreen" class="btn btn-sm" type="button">Toggle Fullscreen</button>
+          <button id="btn-mobile-toggle" class="btn btn-sm" type="button">Touch Controls: Auto</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field-group">
+          <span class="field-label">Controls</span>
+          <div class="controls-grid">
+            <div><span>Move</span><span class="kbd">WASD / Arrows</span></div>
+            <div><span>Run</span><span class="kbd">Shift</span></div>
+            <div><span>Jump</span><span class="kbd">Space</span></div>
+            <div><span>Camera</span><span class="kbd">Mouse / Drag</span></div>
+            <div><span>Interact</span><span class="kbd">E</span></div>
+            <div><span>Echo Vision</span><span class="kbd">F</span></div>
+            <div><span>Pause</span><span class="kbd">Esc</span></div>
+            <div><span>Hide Hints</span><span class="kbd">H</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm New Game -->
+    <div id="confirm-new-modal" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Start New Game?</h2>
+        </div>
+        <p class="panel-subtitle">
+          Starting a new game will replace your saved checkpoint for Chapter 01. Your audio and graphics settings will be preserved.
+        </p>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button id="btn-confirm-cancel" class="btn">Cancel</button>
+          <button id="btn-confirm-yes" class="btn btn-danger">Start New Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Credits -->
+    <div id="credits-menu" class="overlay-screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Credits">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Credits</h2>
+          <button id="btn-credits-close" class="btn btn-sm">Close</button>
+        </div>
+        <div class="story-body" style="font-size:14px;">
+          <p><strong>ECHOES OF TOMORROW</strong> — Chapter 01: The Silent City</p>
+          <p style="margin-top:10px;color:var(--text-muted);">
+            Real-time 3D WebGL world built with procedural geometry, PBR materials, dynamic lighting, Web Audio synthesis, local timeline simulation, and WebRTC peer-to-peer multiplayer.
+          </p>
+          <p style="margin-top:10px;color:var(--text-muted);">
+            Technologies: Three.js (WebGL) · PeerJS (WebRTC) · Web Audio API · LocalStorage Save Engine.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter 01 Ending Cliffhanger -->
+    <div id="ending-screen" class="overlay-screen hidden" role="dialog" aria-modal="true">
+      <div class="panel panel-wide">
+        <div class="ending-kicker">Chapter 01 Complete · Cliffhanger</div>
+        <h2 class="ending-title">Ten Minutes Out of Phase</h2>
+        <div class="story-body">
+          The Chrono Core stabilizes just long enough for a single broadcast to tear through the silence of NOVA-7. Four hundred thousand people didn't die—they were shifted exactly <strong>ten minutes into tomorrow</strong>. And on the horizon, a second pulse just appeared from Sector 09... with your own name on the activation log.
+          <br /><br />
+          <em>"To be continued in Chapter 02: Ten Minutes Later."</em>
+        </div>
+        <div class="ending-stats">
+          <div class="ending-stat">
+            <div id="end-memories" class="val">3 / 3</div>
+            <div class="lbl">Memories Found</div>
+          </div>
+          <div class="ending-stat">
+            <div id="end-puzzles" class="val">3 / 3</div>
+            <div class="lbl">Puzzles Solved</div>
+          </div>
+          <div class="ending-stat">
+            <div id="end-time" class="val">00:00</div>
+            <div class="lbl">Play Time</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+          <button id="btn-ending-explore" class="btn">Keep Exploring</button>
+          <button id="btn-ending-menu" class="btn btn-primary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WebGL / Fatal Error Fallback -->
+    <div id="error-banner" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Unable to Start 3D Engine</h2>
+        </div>
+        <p id="error-message" class="panel-subtitle"></p>
+        <div style="display:flex;justify-content:flex-end;">
+          <button id="btn-error-reload" class="btn btn-primary" onclick="location.reload()">Reload Game</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
